@@ -1,0 +1,18 @@
+## .NET / Visual Studio / Rider
+bin/
+obj/
+.vs/
+.idea/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+## Logs / local data
+*.log
+*.log.*
+.zn-ai/
+
+## OS
+.DS_Store
+Thumbs.db
