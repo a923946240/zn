@@ -1,0 +1,30 @@
+# Build results
+bin/
+obj/
+*.dll
+*.exe
+*.pdb
+
+# .NET
+*.user
+*.suo
+*.cache
+*.log
+
+# Assessment output files
+assessment_*.json
+
+# Visual Studio
+.vs/
+
+# JetBrains Rider
+.idea/
+
+# macOS
+.DS_Store
+
+# Windows
+Thumbs.db
+
+# dotnet install script
+dotnet-install.sh
