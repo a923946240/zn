@@ -323,7 +323,7 @@ internal sealed record MemorySnapshot
     public List<MemoryItem> LongTerm { get; init; } = [];
 }
 
-internal sealed class MemoryStore(AgentOptions options, ILogger logger, AgentStorage storage)
+internal sealed class MemoryStore(AgentOptions options, AgentStorage storage)
 {
     private readonly object _lock = new();
     private readonly LinkedList<MemoryItem> _working = new();
@@ -339,9 +339,9 @@ internal sealed class MemoryStore(AgentOptions options, ILogger logger, AgentSto
         get { lock (_lock) return _longTerm.Count; }
     }
 
-    public static async Task<MemoryStore> CreateAsync(AgentOptions options, ILogger logger, AgentStorage storage, CancellationToken ct)
+    public static async Task<MemoryStore> CreateAsync(AgentOptions options, AgentStorage storage, CancellationToken ct)
     {
-        var store = new MemoryStore(options, logger, storage);
+        var store = new MemoryStore(options, storage);
         var snapshot = await storage.LoadMemoryAsync(ct);
         lock (store._lock)
         {
@@ -610,18 +610,18 @@ internal sealed class AiAgent
         _state = state;
 
         _attention = new AttentionManager(options);
-        _reasoner = new ReasoningEngine(options);
+        _reasoner = new ReasoningEngine();
         _decider = new DecisionEngine();
         _emotion = new EmotionMotivationModel();
-        _learner = new LearningEngine(options);
-        _responder = new ResponseGenerator(new SkillRegistry(options));
+        _learner = new LearningEngine();
+        _responder = new ResponseGenerator(new SkillRegistry());
     }
 
     public static async Task<AiAgent> CreateAsync(AgentOptions options, ILogger logger, AgentStorage storage)
     {
         var ct = CancellationToken.None;
         var state = await storage.LoadStateAsync(ct);
-        var memory = await MemoryStore.CreateAsync(options, logger, storage, ct);
+        var memory = await MemoryStore.CreateAsync(options, storage, ct);
         return new AiAgent(options, logger, storage, memory, state);
     }
 
@@ -886,7 +886,7 @@ internal sealed class AttentionManager(AgentOptions options)
         => memory.Search(text, options.RetrievalTopK, now);
 }
 
-internal sealed class ReasoningEngine(AgentOptions options)
+internal sealed class ReasoningEngine
 {
     public CognitiveFrame BuildFrame(Perception perception, IReadOnlyList<MemoryScored> retrieved)
     {
@@ -1088,13 +1088,13 @@ internal interface ISkill
     string Execute(CognitiveFrame frame, AgentPersistentState state);
 }
 
-internal sealed class SkillRegistry(AgentOptions options)
+internal sealed class SkillRegistry
 {
     public IReadOnlyList<ISkill> Skills { get; } = new ISkill[]
     {
         new BuildAiSystemSkill(),
         new ExplainArchitectureSkill(),
-        new RecallMemorySkill(options),
+        new RecallMemorySkill(),
         new GenericChatSkill()
     };
 }
@@ -1223,7 +1223,7 @@ internal sealed class ExplainArchitectureSkill : ISkill
     }
 }
 
-internal sealed class RecallMemorySkill(AgentOptions options) : ISkill
+internal sealed class RecallMemorySkill : ISkill
 {
     public string Name => "recall-memory";
 
@@ -1333,7 +1333,7 @@ internal sealed class EmotionMotivationModel
     }
 }
 
-internal sealed class LearningEngine(AgentOptions options)
+internal sealed class LearningEngine
 {
     /// <summary>
     /// 回合后更新（此处只做轻量示范：记录 reward；真实系统会更新策略/参数/记忆巩固等）。
